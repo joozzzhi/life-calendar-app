@@ -1,0 +1,568 @@
+/* ==== дизайн-система v7 «Годжо» (dark purple) ====
+   Фиолет — основа интерфейса (фон, поверхности, обводки), Ao (синий) и Aka (красный) — активные элементы, Murasaki — их сплав.
+   Все цвета живут только здесь, в :root; правила ниже ссылаются на токены (проверка — run/v4-cc/check.py, «v7»).
+   Семантика: сегодня/сейчас — Murasaki со свечением; выбранное/активное и успех (чистая серия, рекорд, закрытый квест) — Ao;
+   срыв, тревога, дебафф, сгоревшее — Aka. Заливка дня — шкала фиолета (heat.js берёт --heat-* отсюда же). */
+:root {
+  /* -- фон: как тема Telegram, почти чёрный → глубокий фиолет -- */
+  --bg-0: #0d0716;
+  --bg-1: #1a0f2e;
+  --bg: #120a21;                     /* средний тон — сплошная подложка меток и обводок поверх фона */
+  --bg-grad: linear-gradient(172deg, var(--bg-0) 0%, #130a24 50%, var(--bg-1) 100%);
+  --ink-rgb: 6, 2, 14;               /* тени, затемнения */
+  --lilac-rgb: 190, 160, 255;        /* обводки, разметка шкал */
+  --scrim: rgba(var(--ink-rgb), .66);
+  --scrim-0: rgba(var(--ink-rgb), 0);
+
+  /* -- поверхности: три уровня полупрозрачного фиолета -- */
+  --s1: rgba(150, 108, 255, .075);   /* клетка, карточка, секция */
+  --s2: rgba(150, 108, 255, .12);    /* плитка, чип, кнопка */
+  --s3: rgba(150, 108, 255, .19);    /* нажатое, выбранное, всплывающее */
+  --s-sheet: rgba(30, 18, 52, .96);  /* лист снизу и тост (почти непрозрачные, с blur) */
+  --s-sunk: rgba(var(--ink-rgb), .4);/* утопленное: поле ввода, мини-график */
+  --empty: rgba(var(--lilac-rgb), .075);
+  --line: rgba(var(--lilac-rgb), .14);
+  --line-2: rgba(var(--lilac-rgb), .26);
+  --grid: rgba(var(--lilac-rgb), .08);/* разметка четвертей на шкалах */
+
+  /* -- текст -- */
+  --text: #f3edff;                   /* основной: почти белый с лиловым */
+  --text-2: #d5caef;                 /* второй: прошедшие дни, описания */
+  --dim: #a898c8;                    /* приглушённо-лавандовый */
+  --ink: #1a0a24;                    /* тёмный текст на светлой плашке */
+
+  /* -- акценты -- */
+  --ao: #4d7cff;   --ao-2: #6ea8ff;   --ao-3: #c9dcff;   --ao-rgb: 77, 124, 255;   --ao-2-rgb: 110, 168, 255;
+  --aka: #ff3d5a;  --aka-2: #ff6b81;  --aka-3: #ffb3bf;  --aka-rgb: 255, 61, 90;
+  --mura: #9b5cff; --mura-2: #b47cff; --mura-3: #ecdfff; --mura-rgb: 155, 92, 255;
+
+  /* -- семантика -- */
+  --today: var(--mura-2);            /* сегодня, сейчас, текущий период */
+  --today-core: var(--mura-3);       /* сердцевина маркера «сейчас» */
+  --today-rgb: var(--mura-rgb);
+  --active: var(--ao);               /* выбранное, активное, нажимаемое главное */
+  --active-rgb: var(--ao-rgb);
+  --good: var(--ao-2);               /* успех: закрыт, чистая серия, рекорд */
+  --good-rgb: var(--ao-rgb);
+  --bad: var(--aka-2);               /* срыв, тревога, дебафф, сгорел */
+  --bad-rgb: var(--aka-rgb);
+  --open: var(--mura-2);             /* в процессе (открытый квест, цель) */
+  --lived: #7550c8;                  /* прожитое на шкалах */
+  --lived-soft: #3b2766;
+  --bday: #ff7ad0;                   /* день рождения — между Aka и Murasaki */
+  --bday-rgb: 255, 122, 208;
+  /* точки дня: квесты / замеры / итог */
+  --dot-q: var(--ao-2);
+  --dot-s: var(--mura-2);
+  --dot-n: var(--aka-3);
+  /* сферы целей: тело — Aka, разум — Murasaki, душа — Ao */
+  --sph-body: var(--aka-2);
+  --sph-mind: var(--mura-2);
+  --sph-soul: var(--ao-2);
+
+  /* -- заливка дня (heat.js): оттенок и насыщенность — доля закрытых квестов, светлота — настроение -- */
+  --heat-h0: 292; --heat-s0: 20;     /* ничего не закрыто — пыльная мальва */
+  --heat-h1: 266; --heat-s1: 74;     /* всё закрыто — яркий Murasaki */
+  --heat-hm: 248; --heat-sm: 30;     /* квестов нет, только настроение — спокойный сине-фиолетовый */
+  --heat-l0: 16; --heat-l1: 42; --heat-ln: 27;  /* светлота: настроение 1 / 10 / не отмечено */
+  --heat-none: rgba(var(--lilac-rgb), .05);      /* прошедший день без данных — нейтрально */
+  --heat-legend: linear-gradient(90deg, hsl(292 20% 27%), hsl(279 47% 32%), hsl(266 74% 40%));
+
+  /* -- смены: день — тёплый лилово-розовый (к Aka), ночь — глубокий синий (Ao), дорога — тихий нейтральный фиолет -- */
+  --sh-day-rgb: 255, 120, 178;
+  --sh-day-edge: #ff9cc9;
+  --sh-day-ray-rgb: 255, 232, 244;
+  --sh-day-glow-rgb: 255, 156, 200;
+  --sh-day-deep-rgb: 206, 78, 160;
+  --sh-day-ink: #2a0820;             /* подпись на дневном блоке */
+  --sh-night-rgb: 64, 100, 235;
+  --sh-night-edge: var(--ao-2);
+  --sh-night-line-rgb: var(--ao-2-rgb);  /* штрих ночи (v7.1: вместо звёзд) */
+  --sh-night-base-rgb: 18, 34, 118;
+  --sh-road-rgb: 160, 140, 206;
+  --sh-road-edge: #a493cc;
+  --sh-mark: linear-gradient(90deg, rgb(var(--sh-day-rgb)), rgb(var(--sh-night-rgb)));
+
+  /* -- радиусы -- */
+  --r-xs: 4px; --r-sm: 6px; --r-md: 12px; --r-mon: 14px; --r-lg: 16px; --r-xl: 18px; --r-pill: 20px;
+  /* -- отступы -- */
+  --sp-1: 3px; --sp-2: 6px; --sp-3: 10px; --sp-4: 16px;
+
+  /* -- тени и свечения -- */
+  --glow-today: 0 0 16px rgba(var(--today-rgb), .32);
+  --glow-today-card: 0 0 0 1px rgba(var(--today-rgb), .28), 0 0 22px rgba(var(--today-rgb), .16);
+  --glow-today-soft: 0 0 18px rgba(var(--today-rgb), .18);
+  --glow-now: 0 0 8px 3px rgba(var(--today-rgb), .85);
+  --glow-now-line: 0 0 8px 2px rgba(var(--today-rgb), .85);
+  --glow-now-hi: 0 0 14px 4px rgba(var(--today-rgb), 1);
+  --glow-now-fill: 0 -1px 9px 2px rgba(var(--today-rgb), .7);
+  --glow-now-bar: 0 0 10px 3px rgba(var(--today-rgb), .85);
+  --glow-badge: 0 0 14px rgba(var(--today-rgb), .16);
+  --glow-record: 0 0 0 1px rgba(var(--ao-rgb), .5), 0 0 14px rgba(var(--ao-rgb), .32);
+  --glow-relapse: 0 0 0 1px rgba(var(--aka-rgb), .3), 0 0 10px rgba(var(--aka-rgb), .16);
+  --glow-week: 0 0 14px rgba(var(--ao-rgb), .08);
+  --shadow-lift: 0 1px 6px rgba(var(--ink-rgb), .55);
+  --shadow-sheet: 0 -8px 30px rgba(var(--ink-rgb), .5);
+  --ts-num: 0 1px 2px rgba(var(--ink-rgb), .6);  /* число дня поверх заливки */
+  --ts-strong: 0 1px 3px rgba(var(--ink-rgb), .88);
+  --dot-ring: 0 0 0 1px rgba(var(--ink-rgb), .55);
+  --blur: blur(14px);
+
+  /* safe-area (v6): системные вырезы + области Telegram в полноэкранном режиме (Bot API 8.0: --tg-* ставит telegram-web-app.js).
+     Сверху — статус-бар (+ кнопки Telegram), снизу — только home indicator: туда уходит прокрутка, но не шкала и не кнопки. */
+  --sat: max(env(safe-area-inset-top, 0px), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)));
+  --sar: max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+  --sal: max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px));
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; height: -webkit-fill-available; margin: 0; background: var(--bg-0); color: var(--text); overflow: hidden; overscroll-behavior: none;
+  font: 15px/1.35 -apple-system, "SF Pro Text", Roboto, "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+body { background: var(--bg-grad); }
+body { display: flex; flex-direction: column; height: 100vh; height: -webkit-fill-available; height: 100dvh; touch-action: manipulation;
+  /* снизу body без отступа: сцена до самого края экрана, отступ home indicator — внутри слоя (.view), поэтому
+     прокручиваемый экран дня уезжает под полоску, а не обрезается над ней пустой полосой (v6) */
+  padding: var(--sat) var(--sar) 0 var(--sal); }
+/* иконка на «Домой» в iOS: высота = экран (считает app.js, --app-h), а не 100dvh, который там короче экрана;
+   html тоже растянут — иначе под body видна полоса. */
+html.standalone, html.standalone body { height: var(--app-h); min-height: var(--app-h); }
+html.standalone .overlay { bottom: auto; height: var(--app-h); }
+
+/* под статус-баром (иконка, Telegram во весь экран) свой верхний отступ шапки почти убран: 10px → 2px */
+#bar { --bpt: calc(10px - min(8px, var(--sat))); display: flex; align-items: center; gap: 8px; padding: var(--bpt) var(--sp-4) 8px;
+  height: calc(52px + var(--bpt)); flex: none; }
+#back { width: 38px; height: 38px; margin-left: -8px; border: 0; border-radius: var(--r-md); background: var(--s2);
+  color: var(--text); font-size: 26px; line-height: 1; padding-bottom: 4px; }
+#back:active { background: var(--s3); }
+#title { font-size: 20px; font-weight: 650; letter-spacing: .2px; }
+#sub { font-size: 12.5px; color: var(--dim); min-height: 17px; }
+#titles { min-width: 0; }
+#title, #sub { overflow: hidden; text-overflow: ellipsis; }
+#title, #sub { white-space: nowrap; }
+#net { flex: none; margin: 0 var(--sp-4) var(--sp-2); padding: 8px 12px; border-radius: var(--r-md); background: rgba(var(--bad-rgb), .12);
+  border: 1px solid rgba(var(--bad-rgb), .42); color: var(--aka-3); font-size: 12.5px; line-height: 1.35; }
+
+#stage { position: relative; flex: 1; overflow: hidden; }
+/* --vpb — свой нижний отступ слоя; над home indicator (--sab > 0) почти не нужен: 18px → 6px */
+.view { --vpb: calc(18px - min(12px, var(--sab))); position: absolute; inset: 0; padding: var(--sp-2) var(--sp-4) calc(var(--vpb) + var(--sab)); display: flex; flex-direction: column; gap: var(--sp-3);
+  transform-origin: 0 0; background: var(--bg-grad); backface-visibility: hidden; }
+#stage.anim .view { will-change: transform, opacity; pointer-events: none; }
+.tap { cursor: pointer; }
+
+/* ---- 100 лет ---- */
+.century { flex: 1; display: grid; grid-template-columns: 34px 1fr 44px; gap: var(--sp-3); min-height: 0; }
+.century .ages, .century .years { display: flex; flex-direction: column; justify-content: space-between;
+  font-size: 11px; color: var(--dim); padding: 0; }
+.century .ages { text-align: right; }
+.scale { display: flex; flex-direction: column; gap: 9px; min-height: 0; }
+.scale .band { flex: 1; display: flex; flex-direction: column; gap: 1.5px; min-height: 0; }
+.tick { flex: 1; border-radius: 2px; background: var(--empty); min-height: 1px; position: relative; }
+.tick[data-here]::after { content: "◂ " attr(data-here); position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  white-space: nowrap; font-size: 10.5px; font-weight: 600; color: var(--today); background: var(--bg); padding: 0 2px; line-height: 1.2; }
+.tick.lived { background: var(--lived); }
+.tick.now { background: linear-gradient(to right, var(--lived) var(--f), var(--empty) var(--f)); }
+/* маркер «сейчас»: одна светящаяся точка/линия на каждом масштабе */
+.nowdot { position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%; background: var(--today-core); transform: translate(-50%, -50%);
+  box-shadow: var(--glow-now); animation: pulse 2.4s ease-in-out infinite; z-index: 1; }
+.nowline { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 2px; background: var(--today-core); transform: translateX(-50%);
+  box-shadow: var(--glow-now-line); animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: var(--glow-now-hi); } }
+.here { color: var(--today); font-size: 11.5px; font-weight: 600; }
+.hint { text-align: center; color: var(--dim); font-size: 12px; flex: none; }
+
+/* ---- карточки четвертей, пятилеток, лет ---- */
+.stack { flex: 1; display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; }
+.card { flex: 1; min-height: 0; background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; }
+.card:active { border-color: var(--line-2); }
+.card.cur { border-color: var(--today); box-shadow: var(--glow-today-card); }
+.card.future { opacity: .62; }
+.card .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card .big { font-size: 19px; font-weight: 650; }
+.card .small { font-size: 12.5px; color: var(--dim); }
+.cells { display: flex; gap: var(--sp-1); flex: 1; min-height: 10px; max-height: 46px; }
+.cells .grp { display: flex; gap: var(--sp-1); flex: 1; }
+.cells .grp + .grp { margin-left: 5px; }
+.cell { flex: 1; border-radius: var(--r-xs); background: var(--empty); position: relative; }
+.cell.lived { background: var(--lived); }
+.cell.now { background: linear-gradient(to right, var(--lived) var(--f), var(--empty) var(--f)); }
+.bar { height: 8px; border-radius: var(--r-xs); background: var(--empty); position: relative; flex: none; }
+.bar > i:first-child { display: block; height: 100%; background: var(--lived); border-radius: var(--r-xs); }
+
+/* ---- год 4×3 ---- */
+.yeargrid { flex: 1; display: grid; grid-template-columns: 18px repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; min-height: 0; }
+.qlabel { color: var(--dim); font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.mon { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-mon); padding: 8px 8px 9px; display: flex;
+  flex-direction: column; gap: var(--sp-2); min-height: 0; }
+.mon.cur { border-color: var(--today); box-shadow: var(--glow-today-soft); }
+.mon.future { opacity: .62; }
+.mon .name { font-size: 12.5px; font-weight: 600; }
+.dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; flex: 1; align-content: center; justify-items: center; }
+.dots i { aspect-ratio: 1; border-radius: 50%; background: var(--empty); max-width: 11px; width: 100%; }
+.dots i.x, .dots i.pre { background: transparent; }
+.dots i.past { background: var(--lived-soft); }
+.dots i.out { opacity: .38; }
+.dots i.today { background: var(--today); box-shadow: 0 0 6px 1px var(--today); opacity: 1; }
+.dots i.today.heat { box-shadow: 0 0 0 1.5px var(--today), 0 0 7px 1px var(--today); }
+.dots i.bday { background: var(--bday); box-shadow: 0 0 5px rgba(var(--bday-rgb), .7); opacity: 1; }
+.dots i.bday.today { box-shadow: 0 0 0 2px var(--today); }
+
+/* ---- месяц ---- */
+.wd, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--sp-2); }
+.wd { color: var(--dim); font-size: 11.5px; text-align: center; flex: none; }
+.days { flex: 1; grid-auto-rows: 1fr; min-height: 0; max-height: 470px; }
+.day { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-md); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px; font-size: 15px; position: relative; min-height: 0; overflow: hidden; }
+/* клетка — мини-шкала дня: заливка снизу вверх (прошедший день целиком, сегодня — на долю суток), цвет — шкала фиолета (heat.js) */
+.day .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--heat, var(--heat-none)); pointer-events: none; }
+.day .dn, .day .m { position: relative; z-index: 1; }
+.day.past { color: var(--text-2); }
+.day.future { color: var(--dim); background: transparent; }
+.day.today { border-color: var(--today); color: var(--today); font-weight: 700; box-shadow: var(--glow-today); }
+.day.today .fill { background: var(--heat, rgba(var(--today-rgb), .15)); border-top: 2px solid var(--today-core);
+  box-shadow: var(--glow-now-fill); }
+.day.heat { color: var(--text); }
+.day.heat .dn { text-shadow: var(--ts-num); }
+.day.bday::after { content: "ДР"; position: absolute; top: 3px; right: 5px; font-size: 8.5px; color: var(--bday); font-weight: 700; z-index: 1; }
+.day .m { display: flex; gap: var(--sp-1); height: 4px; }
+.day .m b { width: 4px; height: 4px; border-radius: 50%; background: var(--dim); }
+.day .m b.q { background: var(--dot-q); }
+.day .m b.s { background: var(--dot-s); }
+.day .m b.n { background: var(--dot-n); }
+.day .m b { box-shadow: var(--dot-ring); }
+.legend { display: flex; gap: 14px; justify-content: center; color: var(--dim); font-size: 11.5px; flex: none; }
+.legend { flex-wrap: wrap; row-gap: 4px; text-align: center; align-items: center; }
+.legend b { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--dim); }
+.legend b.q { background: var(--dot-q); }
+.legend b.s { background: var(--dot-s); }
+.legend b.n { background: var(--dot-n); }
+.legend b.bd { background: var(--bday); }
+.legend b.td { background: var(--today); box-shadow: 0 0 5px var(--today); }
+/* v7: образец шкалы заливки — от «ничего не закрыто» к «всё закрыто» */
+.legend b.hs { width: 26px; height: 7px; border-radius: 3px; background: var(--heat-legend); vertical-align: 0; }
+.legend.err { color: var(--bad); }
+
+/* ---- день ---- */
+.dayview { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.sec { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 14px; flex: none; }
+.sec h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .8px;
+  display: flex; justify-content: space-between; align-items: center; }
+.quest { padding: 10px 0; border-top: 1px solid var(--line); }
+.sec h3 + .quest { border-top: 0; padding-top: 0; }
+.quest:last-child { padding-bottom: 0; }
+.quest .qh { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.quest .qn { font-weight: 600; font-size: 15.5px; }
+.quest .st { font-size: 11.5px; white-space: nowrap; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--line); color: var(--dim); }
+.quest .st.open { color: var(--open); border-color: rgba(var(--mura-rgb), .45); }
+.quest .st.closed { color: var(--good); border-color: rgba(var(--good-rgb), .45); }
+.quest .st.burned { color: var(--bad); border-color: rgba(var(--bad-rgb), .4); }
+.quest .qt, .quest .qp, .quest .qm { font-size: 13px; color: var(--text-2); margin-top: 4px; user-select: text; -webkit-user-select: text; }
+.quest .qp b { color: var(--dim); font-weight: 500; }
+.quest .qm { color: var(--dim); font-size: 12px; }
+.empty { color: var(--dim); font-size: 13.5px; }
+.empty.err { color: var(--bad); }
+.note { color: var(--dim); font-size: 12px; margin-top: 8px; }
+.note.snote { margin: -4px 0 4px; }
+.herebadge { align-self: flex-start; flex: none; font-size: 12px; font-weight: 600; color: var(--today); border: 1px solid rgba(var(--today-rgb), .45);
+  border-radius: var(--r-pill); padding: 3px 10px; box-shadow: var(--glow-badge); }
+.link { color: var(--today); text-decoration: underline; text-underline-offset: 3px; }
+.srow { display: grid; grid-template-columns: minmax(78px, 96px) 1fr 24px; align-items: center; gap: 10px; padding: 7px 0; }
+.srow .sn { font-size: 14px; overflow-wrap: anywhere; }
+.srow .sv { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.track { display: grid; grid-template-columns: repeat(10, 1fr); gap: var(--sp-1); height: 12px; }
+.track i { border-radius: 3px; background: var(--empty); transform-origin: left; }
+.track i.on { background: var(--dot-s); animation: grow .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes grow { from { transform: scaleX(0); opacity: 0; } }
+.skel { height: 14px; border-radius: var(--r-sm); background: linear-gradient(90deg, var(--empty), var(--s3), var(--empty)); background-size: 200% 100%;
+  animation: sh 1.2s linear infinite; margin: 8px 0; }
+@keyframes sh { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) { .nowdot, .nowline, .track i.on, .skel, .xpfloat { animation: none; } }
+@media (max-width: 374px) { .card .big { font-size: 17px; } #title { font-size: 18px; } .yeargrid { gap: var(--sp-2); } .mon { padding: 7px 6px 8px; }
+  .todaybtn .tx { display: none; } .todaybtn { padding: 6px 12px; font-size: 16px; } }
+
+/* ---- кнопка «сегодня» и переключатель года ---- */
+#bar { justify-content: flex-start; }
+#titles { flex: 1; min-width: 0; }
+.todaybtn { border: 1px solid rgba(var(--today-rgb), .5); background: transparent; color: var(--today); border-radius: var(--r-pill); padding: 7px 13px; font-size: 13px; flex: none; }
+.todaybtn:active { background: rgba(var(--today-rgb), .16); }
+.chips { display: flex; gap: 8px; flex: none; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--dim); border-radius: var(--r-pill); padding: 5px 14px; font-size: 13px; }
+.chip.on { color: var(--text); background: rgba(var(--active-rgb), .2); border-color: var(--active); }
+.chip.chron { margin-left: auto; color: var(--text); border-color: var(--line-2); }
+.legend .chip.chron { margin-left: 0; padding: 2px 11px; font-size: 12px; }
+[hidden] { display: none !important; }
+
+/* ---- текущая неделя в месяце (активное — Ao) ---- */
+.days { position: relative; }
+.days .week { position: absolute; grid-column: 1 / -1; inset: -3px -4px; border-radius: 15px; pointer-events: none;
+  background: rgba(var(--active-rgb), .07); border: 1px solid rgba(var(--active-rgb), .34); box-shadow: var(--glow-week); }
+.day.wk:not(.today) { border-color: rgba(var(--active-rgb), .24); }
+.day.wk.past { background: var(--s2); }
+
+/* ---- экран дня v2: шкала суток слева, содержимое справа ---- */
+.dayview { padding-left: 10px; }
+.daygrid { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 9px; align-items: start; }
+/* шкала — от верха контент-бокса .dayview почти до низа видимой области: нижний padding вида (--vpb) она съедает,
+   оставляя 4px (низ подписи «00» = низ трека + 6px padding шкалы). 100cqh — высота контент-бокса, её считает сам браузер
+   при любом изменении сцены (баннер связи, разворот Telegram, клавиатура); --sh (высота сцены) — запас для WebKit < 16:
+   сцена − 6px padding-top − 4px. Отрицательный margin-bottom убирает вылет за контент-бокс из раскладки: короткий день
+   не получает лишней прокрутки, а sticky в конце длинного дня (ограничение — margin-box) не выталкивает шкалу вверх.
+   top: 0 — sticky и так отсчитывается от контент-бокса скроллера (под padding-top), иначе шкала ездит на 6px. */
+.dayview { container-type: size; }
+.dscale { position: sticky; top: 0; height: calc(var(--sh, 640px) - 10px - var(--sab)); height: calc(100cqh + var(--vpb) - 4px);
+  margin-bottom: calc(4px - var(--vpb)); display: grid; grid-template-columns: 17px 12px; gap: 5px; padding: 6px 0; }
+.dlab { display: flex; flex-direction: column; justify-content: space-between; margin: -6px 0; font-size: 9.5px; color: var(--dim);
+  text-align: right; font-variant-numeric: tabular-nums; line-height: 12px; }
+.dtrack { position: relative; background: var(--empty); border-radius: var(--r-sm);
+  background-image: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), var(--grid) calc(25% - 1px), var(--grid) 25%); }
+.dfill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: var(--r-sm); background: linear-gradient(to top, var(--lived-soft), var(--lived)); }
+.dnow { position: absolute; left: -4px; right: -4px; height: 3px; border-radius: 2px; transform: translateY(50%); background: var(--today-core);
+  box-shadow: var(--glow-now-bar); animation: pulse 2.4s ease-in-out infinite; }
+.ddots { position: absolute; inset: 0; }
+.dd { position: absolute; left: 50%; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, 50%); border: 1.5px solid var(--bg);
+  z-index: 2; cursor: pointer; }
+.dd::before { content: ""; position: absolute; inset: -7px -9px; }
+.dd.q { background: var(--dot-q); width: 11px; height: 11px; }
+.dd.s { background: var(--dot-s); }
+.dd.n { background: var(--dot-n); }
+.dcol { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; padding-bottom: 6px; }
+.dcol .sec { padding: 12px; }
+
+.quest.qtap { cursor: pointer; border-radius: var(--r-md); margin: 0 -6px; padding-left: 6px; padding-right: 6px; transition: background .15s; }
+.quest.qtap:active { background: var(--s3); }
+.quest.busy { opacity: .55; pointer-events: none; }
+
+/* шкалы-замеры — Murasaki (как точки «замеры») */
+.sl { display: grid; grid-template-columns: 82px minmax(0, 1fr) 22px; column-gap: 9px; align-items: center;
+  padding: 7px 0 8px; border-top: 1px solid var(--line); }
+.sec h3 + .sl { border-top: 0; padding-top: 0; }
+.slname { grid-row: 1 / span 2; align-self: start; padding-top: 5px; display: flex; flex-direction: column; min-width: 0; }
+.slname .sn { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slname .sc { font-size: 11px; color: var(--dim); }
+.sl .sv { grid-column: 3; grid-row: 1; font-size: 17px; font-weight: 700; color: var(--mura-2); font-variant-numeric: tabular-nums; text-align: right; }
+.sl .mini { grid-column: 2 / span 2; grid-row: 2; }
+.sl.unset .sv { color: var(--dim); font-weight: 500; }
+.sl.saving .sv { opacity: .5; }
+.sl input[type=range] { grid-column: 2; grid-row: 1; -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: transparent;
+  touch-action: pan-y; --p: 50%; }
+.sl input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--mura) var(--p), var(--empty) var(--p)); }
+.sl input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--mura) var(--p), var(--empty) var(--p)); }
+.sl input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%;
+  background: var(--mura-3); border: 3px solid var(--mura); box-shadow: var(--shadow-lift); }
+.sl input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--mura-3); border: 3px solid var(--mura); }
+.sl.unset input[type=range]::-webkit-slider-runnable-track { background: var(--empty); }
+.sl.unset input[type=range]::-webkit-slider-thumb { background: var(--lived-soft); border-color: var(--dim); }
+.sl input[type=range]:disabled { opacity: .4; }
+.mini { position: relative; height: 22px; margin: 1px 0 0; border-radius: var(--r-sm); background: var(--s-sunk);
+  background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), var(--grid) calc(25% - 1px), var(--grid) 25%); }
+.mini .mi { position: absolute; inset: 4px 5px; }
+.mini svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mini polyline { fill: none; stroke: rgba(var(--mura-rgb), .6); stroke-width: 1.5; }
+.mini .pt { position: absolute; width: 6px; height: 6px; margin: 0 0 -3px -3px; border-radius: 50%; background: var(--mura-2); }
+.mini .pt.last { background: var(--mura-3); box-shadow: 0 0 6px rgba(var(--mura-rgb), .9); }
+.mini .mnow { position: absolute; top: -4px; bottom: -4px; width: 1.5px; background: rgba(var(--today-rgb), .6); transform: translateX(-50%); }
+
+textarea.sum { width: 100%; resize: none; min-height: 46px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--s-sunk); color: var(--text);
+  font: inherit; font-size: 14.5px; padding: 9px 11px; user-select: text; -webkit-user-select: text; outline: none; }
+textarea.sum:focus { border-color: var(--active); }
+.sumfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.sinfo { font-size: 11.5px; color: var(--dim); }
+.btn { border: 1px solid var(--line); background: var(--s2); color: var(--text); border-radius: var(--r-md); padding: 10px 16px; font: inherit; font-size: 14.5px; }
+.btn.main { background: rgba(var(--active-rgb), .26); border-color: var(--active); color: var(--text); font-weight: 600; }
+.btn.sm { padding: 7px 14px; font-size: 13.5px; }
+.btn:disabled { opacity: .45; }
+.btn:active:not(:disabled) { filter: brightness(1.2); }
+
+/* ---- лист снизу, подсказка, опыт ---- */
+.overlay { position: fixed; inset: 0; z-index: 20; background: var(--scrim-0); display: flex; align-items: flex-end; transition: background .2s; }
+.overlay.on { background: var(--scrim); }
+.sheet { width: 100%; max-height: 78%; display: flex; flex-direction: column; background: var(--s-sheet); border-top: 1px solid var(--line-2);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--shadow-sheet);
+  border-radius: var(--r-pill) var(--r-pill) 0 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom, 0px)); transform: translateY(100%); transition: transform .24s cubic-bezier(.2, .8, .2, 1); }
+.overlay.on .sheet { transform: none; }
+.sh-title { font-size: 16px; font-weight: 650; margin-bottom: 10px; flex: none; }
+.sh-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.ask { white-space: pre-line; font-size: 15px; line-height: 1.45; margin: 2px 0 16px; }
+.btns { display: flex; gap: 10px; }
+.btns .btn { flex: 1; }
+.chr { padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.chr:first-child { border-top: 0; padding-top: 0; }
+.chr .cd { font-size: 12px; color: var(--dim); margin-bottom: 3px; }
+.chr .ct { font-size: 14.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 30; max-width: calc(100% - 32px);
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  background: var(--s-sheet); border: 1px solid var(--line-2); color: var(--text); font-size: 13.5px; padding: 10px 14px; border-radius: 14px; text-align: center;
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--shadow-lift); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.xpfloat { position: fixed; z-index: 25; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  font-size: 22px; font-weight: 800; color: var(--good); text-shadow: 0 0 14px rgba(var(--good-rgb), .85), 0 2px 4px rgba(var(--ink-rgb), .6);
+  animation: xp 1.8s cubic-bezier(.2, .8, .2, 1) forwards; }
+.xpfloat.minus { color: var(--bad); text-shadow: 0 0 12px rgba(var(--bad-rgb), .6), 0 2px 4px rgba(var(--ink-rgb), .6); }
+@keyframes xp { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+  70% { opacity: 1; transform: translate(-50%, -160%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -230%) scale(1); } }
+
+/* ---- цели (v3) ---- */
+/* цвета сфер (v7): тело — Aka, разум — Murasaki, душа — Ao */
+.s-body { --gc: var(--sph-body); }
+.s-mind { --gc: var(--sph-mind); }
+.s-soul { --gc: var(--sph-soul); }
+.mon { position: relative; }
+/* строка целей сверху слоя: карточки с полоской прогресса, листается вбок */
+.goals { display: flex; gap: 8px; flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin: 0 calc(-1 * var(--sp-4)); padding: 0 var(--sp-4) 2px;
+  touch-action: pan-x; overscroll-behavior-x: contain; }
+.goals::-webkit-scrollbar { display: none; }
+.gchip { flex: none; min-width: 128px; max-width: 210px; background: var(--s2); border: 1px solid var(--line); border-left: 3px solid var(--gc);
+  border-radius: var(--r-md); padding: 7px 10px 8px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.goals .gchip:only-child { max-width: none; flex: 1; }
+.gchip:active { background: var(--s3); }
+.gchip .gt { font-size: 13.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gchip .gm { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gchip.done .gt { color: var(--good); }
+.gp { height: 4px; border-radius: 2px; background: var(--empty); overflow: hidden; flex: none; }
+.gp > i { display: block; height: 100%; background: var(--gc, var(--good)); border-radius: 2px; transition: width .4s; }
+/* «нет плана ниже» — тревога: плашка Aka */
+.gw { align-self: flex-start; font-size: 10.5px; font-weight: 600; color: var(--ink); background: var(--aka-3); border-radius: var(--r-sm); padding: 1px 6px; }
+/* флажок срока в клетке: древко и вымпел цвета сферы; тапы проходят сквозь него к клетке (зум) */
+.flagged { box-shadow: inset 0 0 0 1.5px var(--gc); }
+.cell.flagged { box-shadow: 0 0 0 1.5px var(--gc); }
+.gflag { position: absolute; left: 4px; top: 3px; width: 1.5px; height: 12px; background: var(--gc); z-index: 2; pointer-events: none; }
+.gflag::after { content: ""; position: absolute; left: 1.5px; top: 0; border-left: 7px solid var(--gc); border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent; }
+.cell > .gflag { left: 50%; top: -9px; height: 9px; }
+.card > .gflag { left: 50%; top: 9px; }
+.ghl { animation: ghl .65s ease-in-out 4; }
+@keyframes ghl { 50% { box-shadow: 0 0 0 3px var(--gc, var(--today)), 0 0 18px 4px var(--gc, var(--today)); } }
+/* 100 лет: главная цель сбоку, нити веток по сферам */
+.century.wg { grid-template-columns: 34px 18px calc(var(--nth, 1) * 7px) 1fr 44px; column-gap: var(--sp-2); }
+.gside { display: flex; flex-direction: column; gap: var(--sp-2); min-height: 0; }
+.gmain { flex: 1; min-height: 0; border: 1px solid var(--gc); border-radius: 9px; background: var(--s1); cursor: pointer;
+  writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: flex-start; padding: 8px 0; overflow: hidden; }
+.gmain span { font-size: 11.5px; font-weight: 600; color: var(--gc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gmain.done span { color: var(--good); }
+.gthreads { position: relative; min-height: 0; }
+.gthread { position: absolute; width: 4px; border-radius: 2px; background: var(--gc); opacity: .85; cursor: pointer; box-shadow: 0 0 6px var(--gc); }
+.gthread::before { content: ""; position: absolute; inset: 0 -5px; }
+.gknot { position: absolute; width: 10px; height: 10px; margin-left: -3px; border-radius: 50%; background: var(--bg); border: 2px solid var(--gc);
+  transform: translateY(50%); z-index: 2; cursor: pointer; }
+.gknot::before { content: ""; position: absolute; inset: -8px; }
+.gknot.done { background: var(--gc); }
+/* 🔗 у квеста дня */
+.qlink { margin-top: 6px; border: 1px solid var(--gc); background: transparent; color: var(--gc); border-radius: var(--r-pill); padding: 4px 11px;
+  font: inherit; font-size: 12.5px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qlink:active { background: var(--s3); }
+/* карточка цели и цепочка */
+.gcard { display: flex; flex-direction: column; gap: 9px; }
+.gline { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--dim); }
+.gsph { color: var(--gc); font-weight: 650; }
+.gsph::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); margin-right: 5px; }
+.gst { padding: 1px 8px; border-radius: var(--r-pill); border: 1px solid var(--line); }
+.gst.open { color: var(--open); border-color: rgba(var(--mura-rgb), .45); }
+.gst.done { color: var(--good); border-color: rgba(var(--good-rgb), .45); }
+.gterm { font-size: 13px; color: var(--text-2); }
+.gpass { font-size: 14px; line-height: 1.4; user-select: text; -webkit-user-select: text; }
+.gpass b { color: var(--dim); font-weight: 500; }
+.gprog { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 12.5px; color: var(--dim); }
+.gprog .gp { height: 7px; }
+.gcard .gp > i { background: var(--good); }
+.ghd { font-size: 11.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .8px; margin-top: 4px; }
+.grow, .clink { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 10px; border-radius: var(--r-md);
+  background: var(--s2); border-left: 3px solid var(--gc, var(--line-2)); cursor: pointer; }
+.grow:active, .clink:active { filter: brightness(1.25); }
+.grow .gs, .clink .gs { font-size: 11.5px; color: var(--dim); }
+.grow .gn, .clink .gn { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow .gx { font-size: 11.5px; color: var(--dim); }
+.grow .gx.done, .grow .gx.closed { color: var(--good); }
+.grow .gx.open { color: var(--open); }
+.chain { display: flex; flex-direction: column-reverse; gap: 2px; }
+.clink { grid-template-columns: 64px minmax(0, 1fr); }
+.clink .cbody { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.clink.done .gn { color: var(--good); }
+.clink.cday { --gc: var(--today); }
+.carrow { text-align: left; padding-left: 30px; color: var(--dim); font-size: 13px; line-height: 16px; }
+
+/* вход из браузера */
+.btn.wide { width: 100%; margin-bottom: 12px; }
+.login-in { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--s-sunk); color: var(--text); border-radius: var(--r-md);
+  padding: 10px 12px; font: inherit; font-size: 16px; user-select: text; -webkit-user-select: text; } /* 16px — iOS не зумит поле */
+.login-msg { min-height: 20px; margin-top: 8px; font-size: 13.5px; color: var(--bad); }
+.btns .login-in + .btn { flex: none; }
+
+/* ---- смены и дорога (v4, стиль v5, палитра v7): полосы времени на шкале суток ---- */
+/* Все три вида — одна форма «капсула», как у дороги: отступ 2px от краёв, скругление 6px, кромка по контуру.
+   Срез на полуночи (cont/more) — без кромки и скругления: полоса «перетекает» в соседний день.
+   Заливка — полупрозрачная текстура (--shbg), заливка «сейчас» видна сквозь полосу. Своё у вида — цвет, стиль кромки, текстура:
+   день ☀ — тёплый лилово-розовый (к Aka), сплошная кромка, «лучи»: свечение светлее к центру + тихая штриховка 45°;
+   ночь ☾ — глубокий синий (Ao), сплошная кромка Ao, штриховка 45° как у дня, но синими линиями на тёмно-синей подложке (v7.1, вместо звёзд);
+   дорога — нейтральный фиолет, пунктир, широкая приглушённая штриховка 135°. */
+.k-day { --shc: var(--sh-day-rgb); --she: var(--sh-day-edge); --shs: solid;
+  --shbg: repeating-linear-gradient(45deg, rgba(var(--sh-day-ray-rgb), .12) 0 1px, transparent 1px 6px),
+    radial-gradient(ellipse 80% 65% at 50% 50%, rgba(var(--sh-day-glow-rgb), .38), rgba(var(--sh-day-deep-rgb), .3)); }
+.k-night { --shc: var(--sh-night-rgb); --she: var(--sh-night-edge); --shs: solid;
+  --shbg: repeating-linear-gradient(45deg, rgba(var(--sh-night-line-rgb), .5) 0 1.5px, transparent 1.5px 6px),
+    linear-gradient(rgba(var(--sh-night-base-rgb), .74), rgba(var(--sh-night-base-rgb), .74)); }
+.k-travel, .k-other { --shc: var(--sh-road-rgb); --she: var(--sh-road-edge); --shs: dashed;
+  --shbg: repeating-linear-gradient(135deg, rgba(var(--shc), .26) 0 4px, rgba(var(--shc), .08) 4px 8px); }
+.shift, .dsh, .shrow { font-style: normal; }
+.shift { position: absolute; left: 2px; right: 2px; pointer-events: none; border: 1.5px var(--shs) var(--she); border-radius: var(--r-sm);
+  background: var(--shbg); }
+.shift.more { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.shift.cont { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.day.hassh .dn { color: var(--text); text-shadow: var(--ts-strong); }  /* число поверх капсулы — светлое, контраст ≥ 4.5 */
+/* сейчас внутри смены — подсветка и пульс */
+.shift.live, .dsh.live { outline: 1.5px solid var(--today-core); outline-offset: -1.5px; animation: shpulse 1.8s ease-in-out infinite; }
+.shrow.live { box-shadow: 0 0 0 1.5px var(--today-core); animation: shpulse 1.8s ease-in-out infinite; }
+@keyframes shpulse { 50% { filter: brightness(1.45) saturate(1.1); } }
+@media (prefers-reduced-motion: reduce) { .shift.live, .dsh.live, .shrow.live { animation: none; filter: brightness(1.3); } }
+/* легенда месяца */
+.legend b.sh { width: 20px; height: 11px; border-radius: var(--r-xs); background: var(--shbg); border: 1.5px var(--shs) var(--she); vertical-align: -1px; }
+/* год: тонкая метка «есть смены» внизу клетки месяца */
+.mon .shm { position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2.5px; border-radius: 2px; pointer-events: none;
+  background: var(--sh-mark); }
+.legend b.shm { width: 14px; height: 3px; border-radius: 2px; background: var(--sh-mark); }
+/* день: полоса на треке и подписанный блок справа от него (текст снизу вверх) */
+.daygrid.wsh { grid-template-columns: 58px minmax(0, 1fr); }
+.dscale.wsh { grid-template-columns: 17px 12px 17px; }
+.dshifts { position: relative; }
+.dsh { position: absolute; left: 0; right: 0; border-radius: var(--r-sm); overflow: hidden; cursor: pointer; z-index: 2;
+  writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; text-align: center;
+  font-size: 10px; font-weight: 600; line-height: 13px; border: 1.5px var(--shs) var(--she); background: var(--shbg);
+  color: var(--text); text-shadow: 0 0 3px rgba(var(--ink-rgb), .9); }
+/* у дневного блока под тёмной подписью — светлая тёплая подложка, иначе штриховка спорит с текстом */
+.dsh.k-day { color: var(--sh-day-ink); text-shadow: 0 0 3px rgba(var(--sh-day-ray-rgb), .9);
+  background: var(--shbg), linear-gradient(rgba(var(--sh-day-glow-rgb), .72), rgba(var(--sh-day-glow-rgb), .72)); }
+.dsh.k-travel { color: var(--text); text-shadow: 0 0 3px rgba(var(--ink-rgb), .9); }
+/* срез на полуночи — без кромки и скругления; блок повёрнут на 180°, поэтому визуальный верх (more) — его низ */
+.dsh.more { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.dsh.cont { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.dsh span { display: block; padding: 4px 0; }
+/* день: строки смен над квестами */
+.shlist { display: flex; flex-direction: column; gap: var(--sp-2); }
+.shrow { display: block; padding: 8px 11px; border-radius: var(--r-md); background: var(--s1); border: 1px solid var(--line);
+  border-left: 3px var(--shs) var(--she); font-size: 13.5px; line-height: 1.3; }
+.shrow .shnote { color: var(--dim); }
+
+/* ---- счётчики генералов (v6; v6.2 — панель под сеткой месяца; v7 — фиолетовые плитки, синие полоски, красный при срыве) ---- */
+/* пять плиток в ряд; уже ~355px — прокрутка вбок, текст не режется */
+.ctrs { display: grid; grid-template-columns: repeat(5, minmax(59px, 1fr)); gap: 5px; flex: none; padding: 5px; margin-top: 2px;
+  background: var(--s1); border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.ctrs::-webkit-scrollbar { display: none; }
+.ctr { min-width: 0; background: var(--s2); border: 1px solid var(--line); border-radius: var(--r-md); padding: 5px 3px 6px;
+  display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.ctr:active { background: var(--s3); }
+.ctr .ch { display: flex; align-items: center; gap: 3px; max-width: 100%; overflow: hidden; font-size: 11px; color: var(--dim); white-space: nowrap; line-height: 15px; }
+.ctr .ce { font-size: 12px; }
+.ctr .cn { font-size: 24px; font-weight: 700; line-height: 27px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+.ctr .cr, .ctr .cm { max-width: 100%; overflow: hidden; font-size: 10px; line-height: 13px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ctr .cp { align-self: stretch; height: 3px; margin: 3px 5px 2px; border-radius: 2px; background: var(--empty); overflow: hidden; }
+.ctr .cp > i { display: block; height: 100%; border-radius: 2px; background: var(--ao); }
+/* срыв сегодня — красная кромка и число; недавно (1–3 дня) — красная полоска */
+.ctr[data-days="0"] { border-color: rgba(var(--bad-rgb), .55); box-shadow: var(--glow-relapse); }
+.ctr[data-days="0"] .cn { color: var(--bad); }
+.ctr[data-days="1"] .cp > i, .ctr[data-days="2"] .cp > i, .ctr[data-days="3"] .cp > i { background: var(--aka); }
+.ctr.none .cn { color: var(--dim); }
+/* серия ≥ рекорда — синее свечение (Ao) */
+.ctr.rec { border-color: var(--ao-2); box-shadow: var(--glow-record); }
+.ctr.rec .cn { color: var(--ao-3); }
+.ctr.rec .cr { color: var(--ao-2); font-weight: 650; }
+.ctr.rec .cp > i { background: var(--ao-2); }
